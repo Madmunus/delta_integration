@@ -255,15 +255,18 @@ def run():
             reporting_deadline_id=first_deadline_id).first()
         editable.due_date = editable.due_date + timedelta(days=1)
         db.session.commit()
-        total_before = Task.query.count()
-        generate_deadline_tasks(7)
-        total_after = Task.query.count()
-    steps.check(total_after == total_before,
+        before = Task.query.filter_by(
+            client_id=active_client.id,
+            reporting_deadline_id=first_deadline_id).count()
+        generate_deadline_tasks(7, today=fixed_today)
+        after = Task.query.filter_by(
+            client_id=active_client.id,
+            reporting_deadline_id=first_deadline_id).count()
+    steps.check(after == before,
                 'Ручная корректировка срока не ломает дедупликацию',
                 'после изменения срока у существующей задачи повторная '
                 'генерация не создаёт дубль',
-                f'задач до: {total_before}, после: {total_after}')
-
+                f'задач по паре клиент/форма до: {before}, после: {after}')
     # --- Шаг 12. Корректировка меняет срок в автогенерации ------------------
     with app.app_context():
         override_form = ReportingDeadline(

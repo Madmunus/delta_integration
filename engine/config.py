@@ -154,6 +154,11 @@ class Config:
     TEST_JOB_TTL_SECONDS = int(
         os.environ.get('DELTA_TEST_JOB_TTL', '1800'))
 
+    # Резервные копии: отдельная папка внутри проекта (или путь из env).
+    BACKUP_DIR = os.environ.get(
+        'DELTA_BACKUP_DIR',
+        os.path.join(BASE_DIR, 'backups'))
+
 
 class DevelopmentConfig(Config):
     DEBUG = True

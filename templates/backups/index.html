@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Резервные копии{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-1">Резервные копии</h1>
+    <p class="text-muted mb-0">Архив содержит базу данных и файлы системы. Архивы сохраняются в отдельной папке <code>backups</code>.</p>
+  </div>
+  <form method="post" action="{{ url_for('backups.create') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary">
+      <i class="fa-solid fa-box-archive me-1"></i>Создать резервную копию
+    </button>
+  </form>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Загрузка архива с компьютера</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('backups.upload') }}" enctype="multipart/form-data" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-8 col-lg-9">
+        <label class="form-label" for="backup-file">Файл резервной копии (.zip)</label>
+        <input class="form-control" id="backup-file" name="backup_file" type="file" accept=".zip,application/zip" required>
+      </div>
+      <div class="col-md-4 col-lg-3">
+        <button type="submit" class="btn btn-outline-primary w-100">
+          <i class="fa-solid fa-file-arrow-up me-1"></i>Загрузить архив
+        </button>
+      </div>
+    </form>
+    <div class="form-text mt-2">Загруженный архив появится в списке и его можно будет восстановить или отправить на сервер бэкапов.</div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Отправка архива на сервер бэкапов</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('backups.send') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label" for="send-backup-name">Архив</label>
+            <select class="form-select" id="send-backup-name" name="backup_name" required>
+              <option value="">Выберите архив</option>
+              {% for item in backups %}
+              <option value="{{ item.name }}">{{ item.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-8 mb-3">
+              <label class="form-label" for="send-host">Домен / адрес сервера</label>
+              <input class="form-control" id="send-host" name="host" type="text"
+                     placeholder="backup.example.com" required>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="send-port">Порт</label>
+              <input class="form-control" id="send-port" name="port" type="number"
+                     min="1" max="65535" value="21">
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="send-username">Логин</label>
+              <input class="form-control" id="send-username" name="username" type="text"
+                     autocomplete="username" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="send-password">Пароль</label>
+              <input class="form-control" id="send-password" name="password" type="password"
+                     autocomplete="current-password">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="send-remote-dir">Папка на сервере (необязательно)</label>
+            <input class="form-control" id="send-remote-dir" name="remote_dir" type="text"
+                   placeholder="delta/backups">
+          </div>
+          <div class="form-check mb-3">
+            <input class="form-check-input" id="send-use-tls" name="use_tls" type="checkbox" value="1">
+            <label class="form-check-label" for="send-use-tls">Использовать FTPS (TLS)</label>
+          </div>
+          <button type="submit" class="btn btn-outline-primary"
+                  data-confirm="Отправить выбранный архив на сервер бэкапов?">
+            <i class="fa-solid fa-upload me-1"></i>Отправить архив
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100 border-warning">
+      <div class="card-header bg-warning-subtle">Восстановление из резервной копии</div>
+      <div class="card-body">
+        <p class="text-muted small">Восстановление заменит текущую базу данных и файлы из выбранного архива. Перед восстановлением рекомендуется создать свежую резервную копию.</p>
+        <form method="post" action="{{ url_for('backups.restore') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label" for="restore-backup-name">Архив для восстановления</label>
+            <select class="form-select" id="restore-backup-name" name="backup_name" required>
+              <option value="">Выберите архив</option>
+              {% for item in backups %}
+              <option value="{{ item.name }}">{{ item.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="restore-confirm">Подтверждение</label>
+            <input class="form-control" id="restore-confirm" name="confirm" type="text"
+                   placeholder="Введите имя архива полностью" required>
+            <div class="form-text">Введите точное имя архива, чтобы подтвердить восстановление.</div>
+          </div>
+          <button type="submit" class="btn btn-warning"
+                  data-confirm="Восстановить систему из выбранного архива? Текущие данные будут заменены.">
+            <i class="fa-solid fa-rotate-left me-1"></i>Восстановить систему
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Существующие архивы</div>
+  <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Архив</th>
+          <th>Создан</th>
+          <th>Размер</th>
+          <th>Файлов</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in backups %}
+        <tr>
+          <td class="text-break">
+            <div class="fw-semibold">{{ item.name }}</div>
+            <div class="small text-muted">БД: {{ item.db_engine }}</div>
+          </td>
+          <td class="text-nowrap">{{ item.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+          <td class="text-nowrap">{{ item.size_human }}</td>
+          <td>{{ item.files_count }}</td>
+          <td class="text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary"
+               href="{{ url_for('backups.download', name=item.name) }}">
+              Скачать
+            </a>
+            <form method="post" action="{{ url_for('backups.delete') }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="backup_name" value="{{ item.name }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger"
+                      data-confirm="Удалить архив {{ item.name }}?">
+                Удалить
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="text-muted py-4 text-center">Резервных копий пока нет.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

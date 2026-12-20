@@ -52,6 +52,8 @@
                    href="{{ url_for('users.list_users') }}">Пользователи</a></li>
             <li><a class="dropdown-item {{ 'active' if active_nav == 'testing' }}"
                    href="{{ url_for('testing.index') }}">Тестирование</a></li>
+            <li><a class="dropdown-item {{ 'active' if active_nav == 'backups' }}"
+                   href="{{ url_for('backups.index') }}">Резервные копии</a></li>
           </ul>
         </li>
         {% endif %}

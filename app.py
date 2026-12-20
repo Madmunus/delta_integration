@@ -166,6 +166,7 @@ def create_app(config_name=None):
     from routes.documents import bp as documents_bp
     from routes.reports import bp as reports_bp
     from routes.tasks import bp as tasks_bp
+    from routes.backups import bp as backups_bp
     from routes.testing import bp as testing_bp
     from routes.users import bp as users_bp
 
@@ -181,6 +182,7 @@ def create_app(config_name=None):
     app.register_blueprint(bases_bp)
     app.register_blueprint(users_bp)
     app.register_blueprint(testing_bp)
+    app.register_blueprint(backups_bp)
 
     # Сессия считается активной, пока её запись есть в базе и не истекла.
     # Удалённая из другой сессии запись разлогинивает пользователя на
